@@ -190,6 +190,10 @@ def calculate_indicators(prices: np.ndarray) -> dict:
     Returns:
         Dictionary containing all calculated indicators
     """
+    # Calculate once to avoid redundant computation
+    bb_upper, bb_middle, bb_lower = calculate_bollinger_bands(prices)
+    macd_line, macd_signal, macd_histogram = calculate_macd(prices)
+    
     return {
         'sma_10': calculate_sma(prices, 10),
         'sma_20': calculate_sma(prices, 20),
@@ -197,12 +201,12 @@ def calculate_indicators(prices: np.ndarray) -> dict:
         'ema_10': calculate_ema(prices, 10),
         'ema_20': calculate_ema(prices, 20),
         'rsi': calculate_rsi(prices),
-        'bb_upper': calculate_bollinger_bands(prices)[0],
-        'bb_middle': calculate_bollinger_bands(prices)[1],
-        'bb_lower': calculate_bollinger_bands(prices)[2],
-        'macd': calculate_macd(prices)[0],
-        'macd_signal': calculate_macd(prices)[1],
-        'macd_histogram': calculate_macd(prices)[2],
+        'bb_upper': bb_upper,
+        'bb_middle': bb_middle,
+        'bb_lower': bb_lower,
+        'macd': macd_line,
+        'macd_signal': macd_signal,
+        'macd_histogram': macd_histogram,
         'momentum': calculate_momentum(prices),
         'volatility': calculate_volatility(prices),
     }

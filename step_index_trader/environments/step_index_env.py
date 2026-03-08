@@ -38,6 +38,12 @@ class StepIndexEnv(gym.Env):
     
     metadata = {"render_modes": ["human", "rgb_array"]}
     
+    # Reward/penalty constants for better maintainability
+    CLOSE_WIN_BONUS = 0.1
+    CLOSE_LOSS_PENALTY = -0.1
+    TRADE_COST_PENALTY = -0.01
+    HOLD_PENALTY = -0.001
+    
     def __init__(
         self,
         initial_balance: float = 10000.0,
@@ -215,12 +221,12 @@ class StepIndexEnv(gym.Env):
                 self._record_trade(pnl)
                 self.position = 0
                 self.unrealized_pnl = 0.0
-                reward = 0.1 if pnl > 0 else -0.1  # Small bonus for closing
+                reward = self.CLOSE_WIN_BONUS if pnl > 0 else self.CLOSE_LOSS_PENALTY
                 
             elif self.position == 0:  # Open long position
                 self.entry_price = self.current_price + (self.spread * self.current_price / 2)
                 self.position = 1
-                reward = -0.01  # Small penalty for trading (encourages meaningful trades)
+                reward = self.TRADE_COST_PENALTY
                 
         elif action == 2:  # Sell
             if self.position == 1:  # Close long position
@@ -230,16 +236,16 @@ class StepIndexEnv(gym.Env):
                 self._record_trade(pnl)
                 self.position = 0
                 self.unrealized_pnl = 0.0
-                reward = 0.1 if pnl > 0 else -0.1
+                reward = self.CLOSE_WIN_BONUS if pnl > 0 else self.CLOSE_LOSS_PENALTY
                 
             elif self.position == 0:  # Open short position
                 self.entry_price = self.current_price - (self.spread * self.current_price / 2)
                 self.position = -1
-                reward = -0.01
+                reward = self.TRADE_COST_PENALTY
         
         # Small penalty for holding with no position (encourages activity)
         elif action == 0 and self.position == 0:
-            reward = -0.001
+            reward = self.HOLD_PENALTY
             
         return reward
     

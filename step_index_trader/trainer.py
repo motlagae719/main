@@ -7,6 +7,7 @@ environment using reinforcement learning.
 
 import os
 import json
+import logging
 import numpy as np
 from datetime import datetime
 from typing import Optional, Dict, Any, List, Tuple
@@ -15,6 +16,9 @@ from tqdm import tqdm
 from .environments.step_index_env import StepIndexEnv
 from .agents.dqn_agent import DQNAgent
 from .agents.trading_agent import TradingAgent
+
+# Configure module logger
+logger = logging.getLogger(__name__)
 
 
 class TrainingConfig:
@@ -117,6 +121,9 @@ class Trainer:
         os.makedirs(self.config.save_dir, exist_ok=True)
         os.makedirs(self.config.log_dir, exist_ok=True)
         
+        # Setup logging
+        self._setup_logging()
+        
         # Set random seed
         if self.config.seed is not None:
             np.random.seed(self.config.seed)
@@ -155,6 +162,28 @@ class Trainer:
         # Best model tracking
         self.best_eval_reward = float('-inf')
     
+    def _setup_logging(self):
+        """Setup logging configuration."""
+        log_file = os.path.join(self.config.log_dir, "training.log")
+        
+        # Configure file handler
+        file_handler = logging.FileHandler(log_file)
+        file_handler.setLevel(logging.DEBUG)
+        file_handler.setFormatter(logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        ))
+        
+        # Configure console handler
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO if self.config.verbose else logging.WARNING)
+        console_handler.setFormatter(logging.Formatter('%(message)s'))
+        
+        # Add handlers to logger
+        logger.handlers.clear()
+        logger.addHandler(file_handler)
+        logger.addHandler(console_handler)
+        logger.setLevel(logging.DEBUG)
+    
     def train(self) -> Dict[str, Any]:
         """
         Run the full training loop.
@@ -162,13 +191,13 @@ class Trainer:
         Returns:
             Dictionary containing training metrics
         """
-        print("=" * 60)
-        print("Starting Training: Step Index AI Trader")
-        print("=" * 60)
-        print(f"Episodes: {self.config.num_episodes}")
-        print(f"Max steps per episode: {self.config.max_steps_per_episode}")
-        print(f"Initial balance: ${self.config.initial_balance:,.2f}")
-        print("=" * 60)
+        logger.info("=" * 60)
+        logger.info("Starting Training: Step Index AI Trader")
+        logger.info("=" * 60)
+        logger.info(f"Episodes: {self.config.num_episodes}")
+        logger.info(f"Max steps per episode: {self.config.max_steps_per_episode}")
+        logger.info(f"Initial balance: ${self.config.initial_balance:,.2f}")
+        logger.info("=" * 60)
         
         # Save config
         config_path = os.path.join(self.config.save_dir, "config.json")
@@ -198,10 +227,9 @@ class Trainer:
                 eval_reward = self._evaluate()
                 self.eval_rewards.append(eval_reward)
                 
-                if self.config.verbose:
-                    print(f"\nEpisode {episode + 1}: "
-                          f"Eval Reward = {eval_reward:.2f}, "
-                          f"Avg Training Reward = {avg_reward:.2f}")
+                logger.info(f"Episode {episode + 1}: "
+                            f"Eval Reward = {eval_reward:.2f}, "
+                            f"Avg Training Reward = {avg_reward:.2f}")
                 
                 # Save best model
                 if eval_reward > self.best_eval_reward:
@@ -218,11 +246,12 @@ class Trainer:
         # Save training history
         self._save_training_history()
         
-        print("\n" + "=" * 60)
-        print("Training Complete!")
-        print(f"Best Evaluation Reward: {self.best_eval_reward:.2f}")
-        print(f"Models saved to: {self.config.save_dir}")
-        print("=" * 60)
+        logger.info("")
+        logger.info("=" * 60)
+        logger.info("Training Complete!")
+        logger.info(f"Best Evaluation Reward: {self.best_eval_reward:.2f}")
+        logger.info(f"Models saved to: {self.config.save_dir}")
+        logger.info("=" * 60)
         
         return {
             'episode_rewards': self.episode_rewards,

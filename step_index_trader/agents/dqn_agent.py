@@ -138,6 +138,7 @@ class DQNAgent:
         double_dqn: bool = True,
         dueling: bool = True,
         prioritized_replay: bool = True,
+        grad_clip_norm: float = 1.0,
         device: Optional[str] = None,
         seed: Optional[int] = None
     ):
@@ -160,6 +161,7 @@ class DQNAgent:
             double_dqn: Use Double DQN
             dueling: Use Dueling architecture
             prioritized_replay: Use Prioritized Experience Replay
+            grad_clip_norm: Maximum norm for gradient clipping
             device: Torch device ('cuda' or 'cpu')
             seed: Random seed
         """
@@ -173,6 +175,7 @@ class DQNAgent:
         self.epsilon = epsilon_start
         self.epsilon_end = epsilon_end
         self.epsilon_decay = epsilon_decay
+        self.grad_clip_norm = grad_clip_norm
         self.batch_size = batch_size
         self.tau = tau
         self.update_every = update_every
@@ -303,7 +306,7 @@ class DQNAgent:
         # Optimize
         self.optimizer.zero_grad()
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(self.policy_net.parameters(), 1.0)
+        torch.nn.utils.clip_grad_norm_(self.policy_net.parameters(), self.grad_clip_norm)
         self.optimizer.step()
         
         # Update priorities if using prioritized replay
